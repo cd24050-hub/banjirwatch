@@ -39,8 +39,8 @@ function get_db(): PDO
         }
         die(
             '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:28px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">'
-            . '<h2 style="margin-top:0;color:#0B4F6C;">Database Setup Needed</h2>'
-            . '<p style="color:#475569;">Start Apache &amp; MySQL in XAMPP and import <code>database/banjirwatch.sql</code> in phpMyAdmin.</p>'
+            . '<h2 style="margin-top:0;color:#0B4F6C;">Database Connection Unavailable</h2>'
+            . '<p style="color:#475569;">Ensure MySQL is running, import <code>database/banjirwatch.sql</code> (or <code>database/banjirwatch_hosting.sql</code> on shared hosting), and check your credentials in <code>config.local.php</code>.</p>'
             . '</div>'
         );
     }

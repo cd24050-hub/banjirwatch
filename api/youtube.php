@@ -28,25 +28,38 @@ if (!function_exists('extract_youtube_id')) {
         return null;
     }
 
+    function yt_shell_available(): bool
+    {
+        if (!function_exists('shell_exec')) {
+            return false;
+        }
+        $disabled = array_map('trim', explode(',', (string)ini_get('disable_functions')));
+        return !in_array('shell_exec', $disabled, true);
+    }
+
     function yt_find_binary(string $name): ?string
     {
+        if (!yt_shell_available()) {
+            return null;
+        }
+        $isWin = PHP_OS_FAMILY === 'Windows';
         $candidates = [];
         if ($name === 'yt-dlp') {
-            $candidates = [
-                'C:\\Users\\User\\AppData\\Local\\Python\\pythoncore-3.14-64\\Scripts\\yt-dlp.exe',
-                'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python314\\Scripts\\yt-dlp.exe',
-                'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\yt-dlp.exe',
-                'C:\\Users\\User\\AppData\\Local\\Programs\\Python\\Python312\\Scripts\\yt-dlp.exe',
-                'C:\\ProgramData\\chocolatey\\bin\\yt-dlp.exe',
-            ];
-            $userProfile = getenv('USERPROFILE') ?: '';
-            if ($userProfile !== '') {
-                foreach (glob($userProfile . '\\AppData\\Local\\Python\\*\\Scripts\\yt-dlp.exe') ?: [] as $p) {
-                    array_unshift($candidates, $p);
+            if ($isWin) {
+                $candidates = [
+                    'C:\\ProgramData\\chocolatey\\bin\\yt-dlp.exe',
+                ];
+                $userProfile = getenv('USERPROFILE') ?: '';
+                if ($userProfile !== '') {
+                    foreach (glob($userProfile . '\\AppData\\Local\\Python\\*\\Scripts\\yt-dlp.exe') ?: [] as $p) {
+                        array_unshift($candidates, $p);
+                    }
+                    foreach (glob($userProfile . '\\AppData\\Local\\Programs\\Python\\*\\Scripts\\yt-dlp.exe') ?: [] as $p) {
+                        array_unshift($candidates, $p);
+                    }
                 }
-                foreach (glob($userProfile . '\\AppData\\Local\\Programs\\Python\\*\\Scripts\\yt-dlp.exe') ?: [] as $p) {
-                    array_unshift($candidates, $p);
-                }
+            } else {
+                $candidates = ['/usr/local/bin/yt-dlp', '/usr/bin/yt-dlp'];
             }
         }
         foreach ($candidates as $path) {
@@ -54,7 +67,10 @@ if (!function_exists('extract_youtube_id')) {
                 return $path;
             }
         }
-        $which = @shell_exec('where ' . escapeshellarg($name) . ' 2>NUL');
+        $lookupCmd = $isWin
+            ? ('where ' . escapeshellarg($name) . ' 2>NUL')
+            : ('command -v ' . escapeshellarg($name) . ' 2>/dev/null');
+        $which = @shell_exec($lookupCmd);
         if (is_string($which) && trim($which) !== '') {
             $first = trim(explode("\n", str_replace("\r", '', $which))[0]);
             if (is_file($first)) {
@@ -226,9 +242,10 @@ if (!function_exists('extract_youtube_id')) {
         // Secondary fallback via yt-dlp flat search if HTML blocked
         if (empty($videos)) {
             $ytdlp = yt_find_binary('yt-dlp');
-            if ($ytdlp !== null) {
+            if ($ytdlp !== null && yt_shell_available()) {
+                $nullSink = PHP_OS_FAMILY === 'Windows' ? '2>NUL' : '2>/dev/null';
                 $cmd = '"' . $ytdlp . '" --flat-playlist --no-warnings --print "%(id)s|||%(title)s|||%(channel)s|||%(duration_string)s" '
-                    . escapeshellarg("ytsearch{$limit}:{$q}") . ' 2>NUL';
+                    . escapeshellarg("ytsearch{$limit}:{$q}") . ' ' . $nullSink;
                 $out = @shell_exec($cmd);
                 if (is_string($out) && trim($out) !== '') {
                     foreach (explode("\n", str_replace("\r", '', trim($out))) as $line) {

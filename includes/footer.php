@@ -60,6 +60,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="apiKeysForm" autocomplete="off">
+                <input type="hidden" id="apiKeysCsrf" value="<?= e(csrf_token()) ?>">
                 <div class="modal-body px-4 py-3">
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-1">

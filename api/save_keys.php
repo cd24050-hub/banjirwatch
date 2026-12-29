@@ -6,10 +6,11 @@
  */
 
 header('Content-Type: application/json; charset=utf-8');
-require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 $remoteIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
 $isLocal = in_array($remoteIp, ['127.0.0.1', '::1', 'localhost'], true);
+$isAllowed = $isLocal || is_admin();
 
 function mask_key(string $k): string
 {
@@ -22,13 +23,18 @@ function mask_key(string $k): string
 $localPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config.local.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (!$isAllowed) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'can_save' => false, 'error' => 'Administrator access or localhost is required to view API key status.']);
+        exit;
+    }
     $ds = app_config('deepseek_api_key', '');
     $gm = app_config('gemini_api_key', '');
     $dsOk = $ds !== '' && $ds !== 'YOUR_DEEPSEEK_API_KEY_HERE';
     $gmOk = $gm !== '' && $gm !== 'YOUR_GEMINI_API_KEY_HERE';
     echo json_encode([
         'ok'              => true,
-        'can_save'        => $isLocal,
+        'can_save'        => $isAllowed,
         'has_deepseek'    => $dsOk,
         'has_gemini'      => $gmOk,
         'deepseek_masked' => $dsOk ? mask_key($ds) : '',
@@ -43,9 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!$isLocal) {
+if (!$isAllowed) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'error' => 'API key editing is restricted to localhost (127.0.0.1).']);
+    echo json_encode(['ok' => false, 'error' => 'API key editing is restricted to localhost or signed-in administrators.']);
     exit;
 }
 
@@ -53,6 +59,12 @@ $payload = json_decode((string)file_get_contents('php://input'), true);
 if (!is_array($payload)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Invalid JSON payload']);
+    exit;
+}
+
+if (!verify_csrf((string)($payload['csrf_token'] ?? ''))) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'Invalid or expired security token. Refresh the page and try again.']);
     exit;
 }
 
