@@ -34,6 +34,10 @@ require_once __DIR__ . '/includes/header.php';
             <span class="nat-val mono" id="natReports">--</span>
             <span class="nat-lbl">Critical</span>
         </a>
+        <a class="nat-chip nat-sdg-chip" href="about.php" title="UN SDG 13 (Climate Action) & SDG 11: Real-time flood early warning & relief coordination for Malaysian residents & NGOs">
+            <i class="bi bi-globe2 text-civic"></i>
+            <span class="nat-lbl">SDG 13</span>
+        </a>
     </aside>
 
     <!-- Minimal Top-Right Floating Map Controls (never blocks Malaysia) -->

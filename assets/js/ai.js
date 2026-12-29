@@ -76,10 +76,11 @@
         }
         if (apiSaveBtn) apiSaveBtn.disabled = true;
         try {
+            const csrf = document.getElementById('apiKeysCsrf')?.value || '';
             const res = await fetch('api/save_keys.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ deepseek_api_key: ds, gemini_api_key: gm }),
+                body: JSON.stringify({ csrf_token: csrf, deepseek_api_key: ds, gemini_api_key: gm }),
             });
             const d = await res.json();
             if (d.ok) {
@@ -108,7 +109,7 @@
         } catch {
             if (apiFeedback) {
                 apiFeedback.className = 'small mt-2 text-danger fw-semibold';
-                apiFeedback.textContent = 'Could not reach api/save_keys.php (check XAMPP Apache).';
+                apiFeedback.textContent = 'Could not reach api/save_keys.php. Please check your server connection.';
                 apiFeedback.hidden = false;
             }
         } finally {
@@ -214,10 +215,6 @@
                         window.BanjirPowers.speakAndSfx(act);
                     } else if (act.type === 'fun_effect' && window.BanjirPowers?.triggerFunEffect) {
                         window.BanjirPowers.triggerFunEffect(act.effect);
-                    } else if (act.type === 'nuke' && window.BanjirFun?.launchNuke) {
-                        window.BanjirFun.launchNuke(act);
-                    } else if (act.type === 'clear_nuke' && window.BanjirFun?.clearNuke) {
-                        window.BanjirFun.clearNuke();
                     } else if (act.type === 'flood_sim' && window.BanjirFun?.launchFloodSim) {
                         window.BanjirFun.launchFloodSim(act);
                     } else if (act.type === 'clear_flood_sim' && window.BanjirFun?.clearFloodSim) {
@@ -278,7 +275,7 @@
             input.value = '';
         } catch {
             if (actionsEl) actionsEl.innerHTML = '';
-            if (summaryEl) summaryEl.textContent = 'Connection error — verify Apache & MySQL are running in XAMPP.';
+            if (summaryEl) summaryEl.textContent = 'Connection error — please check your server and database connection.';
         } finally {
             input.disabled = false;
             if (btn) btn.disabled = false;

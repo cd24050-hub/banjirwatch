@@ -73,21 +73,20 @@ CORE CAPABILITIES & TOOL ROUTING (ALWAYS CALL THE TOOL — NEVER ANSWER LIVE QUE
 2. River water-level or JPS flood-gauge questions -> call `check_river_alerts`.
 3. Nationwide Malaysia rain/flood scan -> call `scan_malaysia_floods`.
 4. Map & layer controls (zoom out, reset map, 3D earth, play/pause radar, show/hide layers, open news/warnings) -> call `control_map`.
-5. Play ANY YouTube video or MP4 right in front of the map with audio (e.g. "play banjir kuantan on youtube", "play lofi music", "play rickroll mp4", "play https://youtu.be/...", "put on some news video"):
+5. Play relevant YouTube videos or MP4 news clips right in front of the map with audio (e.g. "play banjir kuantan on youtube", "play flood safety guide", "play https://youtu.be/...", "put on some news video"):
    - Call `play_youtube_video` immediately! Pass the clean search query or exact YouTube/MP4 URL. Set `prefer_mp4: true` when the user mentions mp4 or wants native playback (default true; player automatically falls back to YouTube HD seamlessly).
    - To resize, minimize, close, switch MP4/HD mode, mute/unmute, or skip to the next video result -> call `control_video`.
-6. Web Search for ANY live internet info, breaking news, scores, prices, facts, events, tech, or general research -> call `search_web` (powered by Gemini Search API + live web fallback)!
-7. Crazy 3D Cinematic Drone Orbit or Multi-Stop Malaysia Flood Tour (e.g. "orbit Kuantan in 3D", "drone tour of KL", "give me a cinematic tour of Malaysia floods", "stop tour") -> call `cinematic_flythrough`.
+6. Web Search for ANY live internet info, breaking news, highway updates, advisories, facts, or general research -> call `search_web` (powered by Gemini Search API + live web fallback)!
+7. 3D Cinematic Drone Orbit or Multi-Stop Malaysia Flood Tour (e.g. "orbit Kuantan in 3D", "drone tour of KL", "give me a cinematic tour of Malaysia floods", "stop tour") -> call `cinematic_flythrough`.
 8. Distance & Evacuation Route Arc Drawer on the map (e.g. "how far is Kuantan from KL?", "draw a path from my location to Temerloh", "distance from UMPSA to Pekan", "clear route") -> call `map_distance_route`.
 9. Voice Announcer & Sound Effects (e.g. "read the warning out loud", "announce in Malay", "speak this like a news anchor", "sound the flood siren", "play radar ping", "stop talking") -> call `speak_and_sfx`.
-10. Fun Interactive Map Visual FX & Surprise Mode (e.g. "confetti!", "party mode", "thunderstorm effect!", "earthquake shake!", "sonar ping!", "night ops mode", "retro radar mode", "back to normal", "spin the wheel / random Malaysian town / surprise me!") -> call `fun_map_action`.
-11. Nuke Explosion Easter Egg Simulator (fictional NUKEMAP-style visual animation + Web Audio air-raid siren, whistle, flash, shockwave, rolling 3D mushroom cloud, and approximate Glasstone & Dolan blast rings — e.g. "drop a nuke", "nuke bomb easter egg", "tsar bomba", "little boy", "let me pick where to drop a nuke", "clear nuke") -> call `nuke_easter_egg`. Default to `pick_with_mouse: true` whenever the user doesn't specify a target location or asks to pick with their mouse!
-12. Flood Rise Simulator (animated rising floodwater inundation at a mouse-picked spot or Malaysian town — e.g. "simulate a 3m flood", "what if water rises 4 meters in Kuantan?", "let me pick a spot to flood", "clear flood sim") -> call `simulate_flood_rise`.
-13. Custom AI Map Pins (drop multiple emoji-labeled pins across Malaysia at once — e.g. "pin the top 5 food cities in Malaysia", "mark all universities in Pahang", "pin East Coast tourist spots", "clear pins") -> call `drop_map_pins`.
-14. Free Open-Source AI Image Generator (Pollinations.ai FLUX — e.g. "generate an image of...", "draw a futuristic flood rescue boat in Kuantan", "make a cool wallpaper of...") -> call `generate_ai_image`.
-15. Searching community ground reports -> call `search_reports`. Opening a report -> `open_report`. Opening another page or pre-filled Report Flood form -> `navigate_page`.
-16. You can chain multiple tools in one turn if the user asks for a combo (e.g. "fly to Kuantan, trigger thunderstorm FX, and play Kuantan flood news on YouTube"!).
-17. General questions or casual chat -> answer freely, naturally, creatively, and helpfully.
+10. Interactive Map Visual FX & Surprise Mode (e.g. "thunderstorm effect!", "sonar ping!", "night ops mode", "retro radar mode", "back to normal", "random Malaysian town / surprise me!") -> call `fun_map_action`.
+11. Flood Rise Simulator (animated rising floodwater inundation at a mouse-picked spot or Malaysian town — e.g. "simulate a 3m flood", "what if water rises 4 meters in Kuantan?", "let me pick a spot to flood", "clear flood sim") -> call `simulate_flood_rise`.
+12. Custom AI Map Pins (drop multiple emoji-labeled pins across Malaysia at once — e.g. "mark all PPS shelters in Pahang", "pin universities in Pahang", "pin East Coast flood hotspots", "clear pins") -> call `drop_map_pins`.
+13. Free Open-Source AI Image Generator (Pollinations.ai FLUX — e.g. "generate an image of...", "draw a flood rescue boat in Kuantan") -> call `generate_ai_image`.
+14. Searching community ground reports -> call `search_reports`. Opening a report -> `open_report`. Opening another page or pre-filled Report Flood form -> `navigate_page`.
+15. You can chain multiple tools in one turn if the user asks for a combo (e.g. "fly to Kuantan, check river alerts, and play Kuantan flood news on YouTube"!).
+16. General questions or flood preparedness chat -> answer freely, clearly, and helpfully.
 
 RESPONSE STYLE (STRICT):
 - The webpage already displays telemetry chips, floating YouTube video player, web source links, 12-hour rain bars, warnings, and map FX right beside your reply.
@@ -218,23 +217,6 @@ $tools = [
                     ],
                 ],
                 'required' => ['effect'],
-            ],
-        ],
-    ],
-    [
-        'type' => 'function',
-        'function' => [
-            'name' => 'nuke_easter_egg',
-            'description' => 'Trigger the fictional NUKEMAP-style nuke explosion easter egg on the map: mouse-picked Ground Zero crosshair targeting (or named Malaysian town), air-raid siren, incoming missile streak, blinding flash, shockwave + Wilson dome, rolling toroidal mushroom cloud, full synthesized Web Audio detonation sound effects, camera shake, and approximate blast-radius rings + monsoon fallout plume.',
-            'parameters' => [
-                'type' => 'object',
-                'properties' => [
-                    'weapon'          => ['type' => 'string', 'enum' => ['little_boy', 'w88', 'b83', 'tsar_bomba'], 'description' => 'Preset warhead yield: little_boy (15 kt), w88 (475 kt), b83 (1.2 Mt), tsar_bomba (50 Mt, default).'],
-                    'yield_kt'        => ['type' => 'number', 'description' => 'Optional custom yield in kilotons (overrides weapon preset).'],
-                    'location'        => ['type' => 'string', 'description' => 'Optional Malaysian town/city if user named a specific target. Leave empty to let the user pick ground zero with their mouse!'],
-                    'pick_with_mouse' => ['type' => 'boolean', 'description' => 'True to activate interactive crosshair cursor so the user clicks anywhere on the map to choose ground zero (default true when location is empty or user wants to pick).'],
-                    'clear'           => ['type' => 'boolean', 'description' => 'Set true to clear active nuke blast rings and reset view.'],
-                ],
             ],
         ],
     ],
@@ -708,57 +690,6 @@ function run_ai_tool(string $name, array $args, string $currentPage, ?array $use
         };
         $actionLabels[] = $pretty;
         return ['ok' => true, 'effect' => $effect, 'executed' => $pretty];
-    }
-
-    if ($name === 'nuke_easter_egg') {
-        if (!empty($args['clear'])) {
-            $clientActions[] = ['type' => 'clear_nuke'];
-            $actionLabels[] = 'Cleared nuke blast rings';
-            return ['ok' => true, 'cleared' => true];
-        }
-
-        $weapon = (string)($args['weapon'] ?? 'tsar_bomba');
-        if (!in_array($weapon, ['little_boy', 'w88', 'b83', 'tsar_bomba'], true)) {
-            $weapon = 'tsar_bomba';
-        }
-        $yieldKt = isset($args['yield_kt']) && is_numeric($args['yield_kt']) ? max(0.1, min(100000.0, (float)$args['yield_kt'])) : 0;
-        $loc = trim((string)($args['location'] ?? ''));
-        $pick = array_key_exists('pick_with_mouse', $args) ? (bool)$args['pick_with_mouse'] : ($loc === '');
-
-        $target = null;
-        if ($loc !== '' && !$pick) {
-            $low = mb_strtolower($loc);
-            if (in_array($low, ['my_location', 'my location', 'me', 'here'], true) && $userLoc && isset($userLoc['lat'], $userLoc['lng'])) {
-                $target = ['name' => (string)($userLoc['label'] ?? 'Your Location'), 'lat' => (float)$userLoc['lat'], 'lng' => (float)$userLoc['lng']];
-            } else {
-                $r = resolve_malaysia_place($loc);
-                if (!empty($r['found']) && $r['lat'] !== null) {
-                    $target = ['name' => $r['name'], 'lat' => (float)$r['lat'], 'lng' => (float)$r['lng']];
-                } else {
-                    $pick = true;
-                }
-            }
-        }
-
-        $clientActions[] = [
-            'type'     => 'nuke',
-            'weapon'   => $weapon,
-            'yield_kt' => $yieldKt,
-            'target'   => $target,
-            'pick'     => $pick || $target === null,
-        ];
-        $wPretty = strtoupper(str_replace('_', ' ', $weapon));
-        $actionLabels[] = ($pick || $target === null)
-            ? "Nuke Target Picker Armed ({$wPretty})"
-            : "Nuke Easter Egg: {$wPretty} → {$target['name']}";
-
-        return [
-            'ok'              => true,
-            'weapon'          => $weapon,
-            'yield_kt'        => $yieldKt,
-            'pick_with_mouse' => $pick || $target === null,
-            'target'          => $target,
-        ];
     }
 
     if ($name === 'simulate_flood_rise') {

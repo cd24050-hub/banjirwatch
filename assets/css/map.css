@@ -76,6 +76,8 @@ body.map-page .map-top-controls { top: 76px; }
 
 .nat-val.is-hot { color: #C2410C; }
 .nat-lbl { font-size: 0.7rem; font-weight: 600; color: var(--ink-2); }
+.nat-sdg-chip { border-left: 1px solid var(--border-line); border-radius: 0 7px 7px 0; padding-left: 0.55rem; margin-left: 1px; }
+.nat-sdg-chip .nat-lbl { color: var(--blue-dark); }
 
 @media (max-width: 960px) {
     .nat-status { display: none; }

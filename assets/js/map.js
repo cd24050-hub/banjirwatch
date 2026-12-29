@@ -900,7 +900,7 @@
         });
 
         // Left-click is purely for dragging/panning & clicking explicit pins/pills (no random empty-ground weather popups!).
-        // Only explicit armed target-picker modes (Nuke, Flood Sim, "Pick on Map") capture a plain map click.
+        // Only explicit armed target-picker modes (Flood Sim, "Pick on Map") capture a plain map click.
         S.glMap.on('click', (e) => {
             if (typeof window.__mapClickInterceptor === 'function') {
                 const fn = window.__mapClickInterceptor;
@@ -986,7 +986,7 @@
 
         mapCanvas.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
-            // Never interfere with armed map click pickers (Nuke / Flood Sim / Pick on Map)
+            // Never interfere with armed map click pickers (Flood Sim / Pick on Map)
             if (S.pickUserLocationMode || typeof window.__mapClickInterceptor === 'function') return;
             if (!orbitMode && !e.shiftKey) return;
             e.preventDefault();

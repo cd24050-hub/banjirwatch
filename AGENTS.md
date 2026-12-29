@@ -22,13 +22,15 @@ Read this file before editing any code in **BanjirWatch** (BCI2323 Web Developme
 - `report_detail.php` — Single report view + community relief request submission + Edit/Delete (owner/admin).
 - `report_form.php` — Create/Edit flood report form (client + server validation, supports AI query prefill).
 - `report_delete.php` — POST-only secure report deletion (triggered via Bootstrap confirmation modal).
-- `my_activity.php` — Logged-in user's submitted flood reports & relief requests.
+- `aid_edit.php` — Full Edit page for relief assistance requests (owner for pending requests / admin for all, client + server validation).
+- `my_activity.php` — Logged-in user's submitted flood reports & relief requests with search, filter, and sort.
+- `profile.php` — Logged-in user profile view/update (name, email, phone, district, password) & account deletion with confirmation modal.
 - `about.php` — UN SDG 13 & SDG 11 mission page.
-- `admin.php` — Admin coordinator dashboard (KPI cards, verify/delete reports, manage relief requests, live Java Servlet status badge).
+- `admin.php` — Admin coordinator dashboard (KPI cards, search/filter/sort across Relief Requests, Flood Reports, and User Management CRUD, live Java Servlet status badge on localhost).
 - `login.php` / `register.php` / `logout.php` — Session-based auth (`password_hash` / `password_verify`, 2 roles: `admin`, `user`).
 
 ### Backend APIs (`api/`)
-- `api/ai.php` — DeepSeek server-side tool-calling controller (`investigate_location`, `play_youtube_video`, `control_video`, `search_web`, `cinematic_flythrough`, `map_distance_route`, `speak_and_sfx`, `fun_map_action`, `nuke_easter_egg`, `simulate_flood_rise`, `drop_map_pins`, `generate_ai_image`, `check_river_alerts`, `scan_malaysia_floods`, `control_map`, `search_reports`, `open_report`, `navigate_page`).
+- `api/ai.php` — DeepSeek server-side tool-calling controller (`investigate_location`, `play_youtube_video`, `control_video`, `search_web`, `cinematic_flythrough`, `map_distance_route`, `speak_and_sfx`, `fun_map_action`, `simulate_flood_rise`, `drop_map_pins`, `generate_ai_image`, `check_river_alerts`, `scan_malaysia_floods`, `control_map`, `search_reports`, `open_report`, `navigate_page`).
 - `api/flood_intel.php` — 4-tier strict Malaysia-land-only geocoder (Google Maps URL / `lat,lng` + Gazetteer + Esri ArcGIS MYS + Open-Meteo + Nominatim), Open-Meteo weather/12h rain/pressure/marine/GloFAS, official MetMalaysia forecasts & land warnings (`api.data.gov.my`), JPS district river gauge, Google News RSS, and MySQL reports.
 - `api/rivers.php` — Live official Malaysia JPS / Public Infobanjir river gauges (`api.data.gov.my/flood-warning`).
 - `api/atmosphere.php` — 19 Malaysian land weather stations grid (sea points excluded from rain counts).
@@ -46,7 +48,7 @@ Read this file before editing any code in **BanjirWatch** (BCI2323 Web Developme
 - `assets/css/header.css` — Universal sticky header + map-page edge-to-edge floating Island header (`0 px` nav shift).
 - `assets/css/pages.css` — Ground Reports split-media cards, `my_activity.php` cards, admin KPIs, status pills, buttons, footer.
 - `assets/css/map.css` — Full-viewport map shell, telemetry strip, toolbar, bottom dock, town pills, negeri news card, location picker.
-- `assets/css/powers.css` — Scalable YouTube/MP4 floating player, route pill, Nuke easter egg, Flood Sim, AI pins, AI Image Studio.
+- `assets/css/powers.css` — Scalable YouTube/MP4 floating player, route pill, Flood Sim, AI pins, AI Image Studio.
 
 ### Modular Frontend JS (`assets/js/`)
 - `assets/js/validation.js` — Client-side form validation.
@@ -55,7 +57,7 @@ Read this file before editing any code in **BanjirWatch** (BCI2323 Web Developme
 - `assets/js/dossier.js` — Bottom dock live weather/telemetry chips, 12h rainfall chart, MetMalaysia advisory cards, news rail.
 - `assets/js/map.js` — MapLibre GL 3D map, RainViewer Doppler radar, JPS river alerts, red banjir flood zones, town-label hover pop-outs, negeri zoom news, `3D Orbit` left-drag camera mode.
 - `assets/js/ai_powers.js` — Scalable/draggable floating YouTube/MP4 player, 3D drone tours, geodesic route arc drawer, Web Speech TTS + Web Audio SFX, map FX canvas.
-- `assets/js/ai_fun.js` — Nuke explosion easter egg, rising flood simulator, AI emoji pins, Pollinations.ai FLUX image generator.
+- `assets/js/ai_fun.js` — Rising flood simulator, AI emoji pins, Pollinations.ai FLUX image generator.
 - `assets/js/ai.js` — DeepSeek command bar + `Ctrl+Shift+K` API key shortcut modal (`api/save_keys.php`).
 
 ---
