@@ -155,6 +155,7 @@
     const filterDistrict = document.getElementById('filterDistrict');
     const filterSeverity = document.getElementById('filterSeverity');
     const filterRoad = document.getElementById('filterRoad');
+    const filterVerified = document.getElementById('filterVerified');
     const filterSort = document.getElementById('filterSort');
     const sevTabs = document.querySelectorAll('#severityPills .sev-tab');
 
@@ -165,6 +166,7 @@
             district: filterDistrict?.value || '',
             severity: filterSeverity?.value || '',
             road: filterRoad?.value || '',
+            verified: filterVerified?.value || '',
             sort: filterSort?.value || 'newest',
         });
 
@@ -195,6 +197,9 @@
             reportsGrid.innerHTML = data.reports.map((rep) => {
                 const pct = Math.min(100, Math.max(6, Number(rep.water_depth_cm) || 0));
                 const sevLow = String(rep.severity || 'watch').toLowerCase();
+                const verBadge = Number(rep.verified)
+                    ? '<span class="ms-1 text-success" title="Verified by NGO Coordinator"><i class="bi bi-patch-check-fill"></i></span>'
+                    : '<span class="ms-1 text-muted fw-normal" style="font-size:11px;">(Pending)</span>';
                 return `
                 <div class="col-lg-6">
                     <article class="split-report-card h-100 ${highlight ? 'ai-highlighted' : ''}" data-report-id="${rep.id}">
@@ -205,7 +210,7 @@
                         </a>
                         <div class="split-body">
                             <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                <span class="small fw-semibold text-civic">${esc(rep.district)}, ${esc(rep.state)}</span>
+                                <span class="small fw-semibold text-civic">${esc(rep.district)}, ${esc(rep.state)}${verBadge}</span>
                                 <span class="mono small fw-bold">${rep.water_depth_cm} cm</span>
                             </div>
                             <h3 class="split-title mb-1">
@@ -232,6 +237,7 @@
         if (filterDistrict) filterDistrict.value = '';
         if (filterSeverity) filterSeverity.value = '';
         if (filterRoad) filterRoad.value = '';
+        if (filterVerified) filterVerified.value = '';
         if (filterSort) filterSort.value = 'newest';
         sevTabs.forEach((p) => p.classList.toggle('active', p.dataset.severity === ''));
         fetchAndRenderReports();
@@ -271,7 +277,7 @@
         filterForm.addEventListener('submit', (e) => { e.preventDefault(); fetchAndRenderReports(); });
         let t;
         filterQ?.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => fetchAndRenderReports(), 250); });
-        [filterDistrict, filterRoad, filterSort].forEach((sel) => sel?.addEventListener('change', () => fetchAndRenderReports()));
+        [filterDistrict, filterRoad, filterVerified, filterSort].forEach((sel) => sel?.addEventListener('change', () => fetchAndRenderReports()));
         sevTabs.forEach((tab) => {
             tab.addEventListener('click', () => {
                 if (filterSeverity) filterSeverity.value = tab.dataset.severity || '';
@@ -294,12 +300,30 @@
                 set('kpiRiskTier', d.risk_tier);
                 const badge = document.getElementById('servletStatusBadge');
                 if (badge) {
+                    const isLocal = badge.dataset.local === '1';
                     badge.innerHTML = d.source === 'java-servlet'
                         ? '<span class="dot-live"></span> Java Servlet: Active'
-                        : '<span class="dot-idle"></span> PHP Fallback (Tomcat off)';
+                        : (isLocal ? '<span class="dot-idle"></span> PHP Fallback (Tomcat off)' : '<span class="dot-live"></span> Risk Engine: PHP Active');
                 }
             })
             .catch(() => {});
+
+        // Populate Admin Edit User modal cleanly from row attributes
+        const editUserModalEl = document.getElementById('editUserModal');
+        document.querySelectorAll('.edit-user-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+                setVal('eu_id', btn.dataset.id);
+                setVal('eu_full_name', btn.dataset.name);
+                setVal('eu_email', btn.dataset.email);
+                setVal('eu_phone', btn.dataset.phone);
+                setVal('eu_district', btn.dataset.district);
+                setVal('eu_role', btn.dataset.role || 'user');
+            });
+        });
+        if (editUserModalEl && editUserModalEl.dataset.reopen === '1' && window.bootstrap) {
+            new bootstrap.Modal(editUserModalEl).show();
+        }
     }
 
     // Base public API (extended by dossier.js and map.js)

@@ -13,10 +13,12 @@ try {
     $district = trim((string)($_GET['district'] ?? ''));
     $severity = trim((string)($_GET['severity'] ?? ''));
     $road     = trim((string)($_GET['road'] ?? ''));
+    $verified = trim((string)($_GET['verified'] ?? ''));
     $sort     = trim((string)($_GET['sort'] ?? 'newest'));
 
     if ($severity !== '' && !in_array($severity, SEVERITY_LEVELS, true)) $severity = '';
     if ($road !== '' && !in_array($road, ROAD_STATUSES, true)) $road = '';
+    if ($verified !== '' && !in_array($verified, ['1', '0'], true)) $verified = '';
 
     $where = [];
     $params = [];
@@ -37,6 +39,10 @@ try {
     if ($road !== '') {
         $where[] = 'r.road_status = ?';
         $params[] = $road;
+    }
+    if ($verified !== '') {
+        $where[] = 'r.verified = ?';
+        $params[] = (int)$verified;
     }
 
     $orderBy = match ($sort) {

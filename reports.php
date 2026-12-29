@@ -1,65 +1,101 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 
-$pdo = get_db();
-
 $q        = trim((string)($_GET['q'] ?? ''));
 $district = trim((string)($_GET['district'] ?? ''));
 $severity = trim((string)($_GET['severity'] ?? ''));
 $road     = trim((string)($_GET['road'] ?? ''));
+$verified = trim((string)($_GET['verified'] ?? ''));
 $sort     = trim((string)($_GET['sort'] ?? 'newest'));
 
 if ($severity !== '' && !in_array($severity, SEVERITY_LEVELS, true)) $severity = '';
 if ($road !== '' && !in_array($road, ROAD_STATUSES, true)) $road = '';
+if ($verified !== '' && !in_array($verified, ['1', '0'], true)) $verified = '';
 
-$where = [];
-$params = [];
+$reports = [];
+$stats = ['critical_count' => 0, 'active_count' => 0, 'total_reports' => 0];
+$districtOptions = array_keys(MONITORED_DISTRICTS);
+$loadError = '';
 
-if ($q !== '') {
-    $where[] = '(r.title LIKE ? OR r.description LIKE ? OR r.district LIKE ? OR r.state LIKE ? OR r.pps_shelter LIKE ?)';
-    $like = '%' . $q . '%';
-    array_push($params, $like, $like, $like, $like, $like);
+try {
+    $pdo = get_db();
+
+    // Merge monitored districts with any user-submitted districts in MySQL so all reports are filterable
+    $dbDistricts = $pdo->query("SELECT DISTINCT district FROM flood_reports WHERE district <> '' ORDER BY district ASC")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($dbDistricts as $d) {
+        $dClean = trim((string)$d);
+        if ($dClean === '') continue;
+        $exists = false;
+        foreach ($districtOptions as $opt) {
+            if (strcasecmp($opt, $dClean) === 0) {
+                $exists = true;
+                break;
+            }
+        }
+        if (!$exists) {
+            $districtOptions[] = $dClean;
+        }
+    }
+    natcasesort($districtOptions);
+
+    $where = [];
+    $params = [];
+
+    if ($q !== '') {
+        $where[] = '(r.title LIKE ? OR r.description LIKE ? OR r.district LIKE ? OR r.state LIKE ? OR r.pps_shelter LIKE ?)';
+        $like = '%' . $q . '%';
+        array_push($params, $like, $like, $like, $like, $like);
+    }
+    if ($district !== '') {
+        $where[] = 'LOWER(r.district) LIKE LOWER(?)';
+        $params[] = '%' . $district . '%';
+    }
+    if ($severity !== '') {
+        $where[] = 'r.severity = ?';
+        $params[] = $severity;
+    }
+    if ($road !== '') {
+        $where[] = 'r.road_status = ?';
+        $params[] = $road;
+    }
+    if ($verified !== '') {
+        $where[] = 'r.verified = ?';
+        $params[] = (int)$verified;
+    }
+
+    $orderBy = match ($sort) {
+        'depth'    => 'r.water_depth_cm DESC, r.created_at DESC',
+        'severity' => "FIELD(r.severity, 'Critical', 'Warning', 'Watch', 'Cleared'), r.water_depth_cm DESC",
+        default    => 'r.created_at DESC',
+    };
+
+    $sql = 'SELECT r.*, u.full_name AS reporter_name
+            FROM flood_reports r
+            JOIN users u ON u.id = r.user_id';
+    if (!empty($where)) {
+        $sql .= ' WHERE ' . implode(' AND ', $where);
+    }
+    $sql .= ' ORDER BY ' . $orderBy;
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $reports = $stmt->fetchAll();
+
+    $statsRow = $pdo->query("
+        SELECT
+            SUM(CASE WHEN severity = 'Critical' THEN 1 ELSE 0 END) AS critical_count,
+            SUM(CASE WHEN severity IN ('Critical','Warning') THEN 1 ELSE 0 END) AS active_count,
+            COUNT(*) AS total_reports
+        FROM flood_reports
+    ")->fetch();
+    if (is_array($statsRow)) {
+        $stats = $statsRow;
+    }
+} catch (Throwable $e) {
+    $loadError = 'Unable to retrieve community flood reports right now. Please try again shortly.';
 }
-if ($district !== '') {
-    $where[] = 'LOWER(r.district) LIKE LOWER(?)';
-    $params[] = '%' . $district . '%';
-}
-if ($severity !== '') {
-    $where[] = 'r.severity = ?';
-    $params[] = $severity;
-}
-if ($road !== '') {
-    $where[] = 'r.road_status = ?';
-    $params[] = $road;
-}
 
-$orderBy = match ($sort) {
-    'depth'    => 'r.water_depth_cm DESC, r.created_at DESC',
-    'severity' => "FIELD(r.severity, 'Critical', 'Warning', 'Watch', 'Cleared'), r.water_depth_cm DESC",
-    default    => 'r.created_at DESC',
-};
-
-$sql = 'SELECT r.*, u.full_name AS reporter_name
-        FROM flood_reports r
-        JOIN users u ON u.id = r.user_id';
-if (!empty($where)) {
-    $sql .= ' WHERE ' . implode(' AND ', $where);
-}
-$sql .= ' ORDER BY ' . $orderBy;
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$reports = $stmt->fetchAll();
-
-$stats = $pdo->query("
-    SELECT
-        SUM(CASE WHEN severity = 'Critical' THEN 1 ELSE 0 END) AS critical_count,
-        SUM(CASE WHEN severity IN ('Critical','Warning') THEN 1 ELSE 0 END) AS active_count,
-        COUNT(*) AS total_reports
-    FROM flood_reports
-")->fetch();
-
-$pageTitle = 'Verified Ground Reports';
+$pageTitle = 'Community Ground Reports';
 require_once __DIR__ . '/includes/header.php';
 ?>
 
@@ -67,7 +103,7 @@ require_once __DIR__ . '/includes/header.php';
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
         <div>
             <a href="index.php" class="back-link d-inline-block mb-2"><i class="bi bi-arrow-left me-1"></i>Back to Live Malaysia Map</a>
-            <h1 class="h3 fw-bold mb-1">Verified Ground Flood Reports</h1>
+            <h1 class="h3 fw-bold mb-1">Community Ground Flood Reports</h1>
             <p class="text-muted small mb-0">
                 <span id="resultsCounter">Showing <?= count($reports) ?> <?= count($reports) === 1 ? 'report' : 'reports' ?></span>
                 &middot; <strong class="text-danger"><?= (int)($stats['critical_count'] ?? 0) ?></strong> critical
@@ -79,10 +115,16 @@ require_once __DIR__ . '/includes/header.php';
         </a>
     </div>
 
+    <?php if ($loadError !== ''): ?>
+        <div class="alert alert-danger border-0 shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><?= e($loadError) ?>
+        </div>
+    <?php endif; ?>
+
     <!-- Search, Filter & Severity Tab Strip -->
     <form method="GET" action="reports.php" id="filterForm" class="ops-filter-strip p-3 mb-4">
         <div class="row g-2 align-items-center">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
                     <input type="text" class="form-control border-start-0 shadow-none" id="filterQ" name="q"
@@ -92,7 +134,7 @@ require_once __DIR__ . '/includes/header.php';
             <div class="col-6 col-md-2">
                 <select class="form-select form-select-sm" id="filterDistrict" name="district" aria-label="Filter by district">
                     <option value="">All Districts</option>
-                    <?php foreach (array_keys(MONITORED_DISTRICTS) as $dist): ?>
+                    <?php foreach ($districtOptions as $dist): ?>
                         <option value="<?= e($dist) ?>" <?= strcasecmp($district, $dist) === 0 ? 'selected' : '' ?>><?= e($dist) ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -106,13 +148,20 @@ require_once __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <select class="form-select form-select-sm" id="filterSort" name="sort" aria-label="Sort reports">
-                    <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
-                    <option value="severity" <?= $sort === 'severity' ? 'selected' : '' ?>>Most Severe</option>
-                    <option value="depth" <?= $sort === 'depth' ? 'selected' : '' ?>>Deepest Water</option>
+                <select class="form-select form-select-sm" id="filterVerified" name="verified" aria-label="Filter by verification status">
+                    <option value="">All Status</option>
+                    <option value="1" <?= $verified === '1' ? 'selected' : '' ?>>Verified Only</option>
+                    <option value="0" <?= $verified === '0' ? 'selected' : '' ?>>Pending Review</option>
                 </select>
             </div>
-            <div class="col-6 col-md-2 d-flex gap-1">
+            <div class="col-6 col-md-1">
+                <select class="form-select form-select-sm" id="filterSort" name="sort" aria-label="Sort reports">
+                    <option value="newest" <?= $sort === 'newest' ? 'selected' : '' ?>>Newest</option>
+                    <option value="severity" <?= $sort === 'severity' ? 'selected' : '' ?>>Severity</option>
+                    <option value="depth" <?= $sort === 'depth' ? 'selected' : '' ?>>Depth</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-1">
                 <button type="submit" class="btn btn-civic btn-sm flex-grow-1">Filter</button>
                 <button type="button" class="btn btn-light border btn-sm" id="resetFiltersBtn" title="Reset filters"><i class="bi bi-x-lg"></i></button>
             </div>
@@ -150,7 +199,14 @@ require_once __DIR__ . '/includes/header.php';
                     </a>
                     <div class="split-body">
                         <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                            <span class="small fw-semibold text-civic"><?= e($rep['district']) ?>, <?= e($rep['state']) ?></span>
+                            <span class="small fw-semibold text-civic">
+                                <?= e($rep['district']) ?>, <?= e($rep['state']) ?>
+                                <?php if (!empty($rep['verified'])): ?>
+                                    <span class="ms-1 text-success" title="Verified by NGO Coordinator"><i class="bi bi-patch-check-fill"></i></span>
+                                <?php else: ?>
+                                    <span class="ms-1 text-muted fw-normal" style="font-size:11px;">(Pending)</span>
+                                <?php endif; ?>
+                            </span>
                             <span class="mono small fw-bold"><?= (int)$rep['water_depth_cm'] ?> cm</span>
                         </div>
                         <h3 class="split-title mb-1">

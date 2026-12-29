@@ -9,14 +9,20 @@ if (!$id) {
     exit;
 }
 
-$stmt = $pdo->prepare(
-    'SELECT r.*, u.full_name AS reporter_name
-     FROM flood_reports r
-     JOIN users u ON u.id = r.user_id
-     WHERE r.id = ? LIMIT 1'
-);
-$stmt->execute([$id]);
-$report = $stmt->fetch();
+try {
+    $stmt = $pdo->prepare(
+        'SELECT r.*, u.full_name AS reporter_name
+         FROM flood_reports r
+         JOIN users u ON u.id = r.user_id
+         WHERE r.id = ? LIMIT 1'
+    );
+    $stmt->execute([$id]);
+    $report = $stmt->fetch();
+} catch (Throwable $e) {
+    set_flash('danger', 'Unable to retrieve this flood report right now. Please try again.');
+    header('Location: reports.php');
+    exit;
+}
 
 if (!$report) {
     set_flash('warning', 'That flood report no longer exists.');
@@ -59,29 +65,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reque
         $aidErrors['notes'] = 'Notes must be under 300 characters.';
     }
 
-    // Duplicate active request check
+    // Duplicate active request check & insert with database error handling
     if (empty($aidErrors)) {
-        $dup = $pdo->prepare(
-            "SELECT id FROM assistance_requests WHERE report_id = ? AND requester_id = ? AND status IN ('pending', 'dispatched') LIMIT 1"
-        );
-        $dup->execute([$id, (int)$user['id']]);
-        if ($dup->fetch()) {
-            $aidErrors['form'] = 'You already have an active relief request for this area. View it in My Activity.';
+        try {
+            $dup = $pdo->prepare(
+                "SELECT id FROM assistance_requests WHERE report_id = ? AND requester_id = ? AND status IN ('pending', 'dispatched') LIMIT 1"
+            );
+            $dup->execute([$id, (int)$user['id']]);
+            if ($dup->fetch()) {
+                $aidErrors['form'] = 'You already have an active relief request for this area. View it in My Activity.';
+            } else {
+                $ins = $pdo->prepare(
+                    'INSERT INTO assistance_requests (report_id, requester_id, aid_type, people_count, contact_phone, notes, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)'
+                );
+                $ins->execute([
+                    $id, (int)$user['id'], $oldAid['aid_type'], $ppl,
+                    $oldAid['contact_phone'], $oldAid['notes'] !== '' ? $oldAid['notes'] : null, 'pending'
+                ]);
+                set_flash('success', 'Relief request submitted! Our NGO coordinators will review and dispatch aid.');
+                header('Location: my_activity.php');
+                exit;
+            }
+        } catch (Throwable $e) {
+            $aidErrors['form'] = 'Unable to save your relief request right now. Please try again.';
         }
-    }
-
-    if (empty($aidErrors)) {
-        $ins = $pdo->prepare(
-            'INSERT INTO assistance_requests (report_id, requester_id, aid_type, people_count, contact_phone, notes, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        );
-        $ins->execute([
-            $id, (int)$user['id'], $oldAid['aid_type'], $ppl,
-            $oldAid['contact_phone'], $oldAid['notes'] !== '' ? $oldAid['notes'] : null, 'pending'
-        ]);
-        set_flash('success', 'Relief request submitted! Our NGO coordinators will review and dispatch aid.');
-        header('Location: my_activity.php');
-        exit;
     }
 }
 

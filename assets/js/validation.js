@@ -4,6 +4,8 @@
 (function () {
     'use strict';
 
+    const PHONE_RX = /^[0-9\-\+\s]{8,20}$/;
+
     document.querySelectorAll('form.needs-validation').forEach((form) => {
         const mode = form.dataset.validate || '';
 
@@ -17,20 +19,55 @@
                 const phone = form.querySelector('#phone');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(v !== '' && !/^[0-9\-\+\s]{8,20}$/.test(v) ? 'Invalid phone format.' : '');
+                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
+                }
+            }
+            if (mode === 'profile') {
+                const pwd = form.querySelector('#new_password');
+                const confirm = form.querySelector('#confirm_password');
+                if (pwd && confirm) {
+                    const pv = pwd.value;
+                    pwd.setCustomValidity(pv !== '' && pv.length < 6 ? 'New password must be at least 6 characters.' : '');
+                    confirm.setCustomValidity(confirm.value !== pv ? 'Passwords do not match.' : '');
+                }
+                const phone = form.querySelector('#phone');
+                if (phone) {
+                    const v = phone.value.trim();
+                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
+                }
+            }
+            if (mode === 'admin-user' || mode === 'admin-user-edit') {
+                const phone = form.querySelector('input[name="phone"]');
+                if (phone) {
+                    const v = phone.value.trim();
+                    phone.setCustomValidity(v !== '' && !PHONE_RX.test(v) ? 'Invalid phone format.' : '');
                 }
             }
             if (mode === 'aid') {
                 const phone = form.querySelector('#contact_phone');
                 if (phone) {
                     const v = phone.value.trim();
-                    phone.setCustomValidity(!/^[0-9\-\+\s]{8,20}$/.test(v) ? 'Enter a valid phone number.' : '');
+                    phone.setCustomValidity(!PHONE_RX.test(v) ? 'Enter a valid phone number.' : '');
+                }
+                const notes = form.querySelector('#notes');
+                if (notes) {
+                    notes.setCustomValidity(notes.value.trim().length > 300 ? 'Notes must be 300 characters or fewer.' : '');
+                }
+            }
+            if (mode === 'note') {
+                const notes = form.querySelector('input[name="notes"]');
+                if (notes) {
+                    notes.setCustomValidity(notes.value.trim().length > 300 ? 'Note must be 300 characters or fewer.' : '');
                 }
             }
             if (mode === 'report') {
                 const img = form.querySelector('#image_url');
                 if (img) {
                     img.setCustomValidity(!/^https?:\/\/.+/i.test(img.value.trim()) ? 'Enter a valid http(s) URL.' : '');
+                }
+                const pps = form.querySelector('#pps_shelter');
+                if (pps) {
+                    pps.setCustomValidity(pps.value.trim().length > 140 ? 'Max 140 characters.' : '');
                 }
             }
         };

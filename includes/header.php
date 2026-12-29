@@ -89,6 +89,7 @@ $flash = get_flash();
                                 <div class="text-muted" style="font-size:12px;"><?= e($user['email']) ?></div>
                             </li>
                             <li><a class="dropdown-item py-2" href="my_activity.php"><i class="bi bi-clipboard-check me-2"></i>My Activity</a></li>
+                            <li><a class="dropdown-item py-2" href="profile.php"><i class="bi bi-person-gear me-2"></i>My Profile</a></li>
                             <li><a class="dropdown-item py-2" href="report_form.php"><i class="bi bi-megaphone me-2"></i>Report Flood</a></li>
                             <?php if (is_admin()): ?>
                             <li><a class="dropdown-item py-2" href="admin.php"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</a></li>

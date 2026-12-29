@@ -46,33 +46,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
-        $pdo = get_db();
-        $dup = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
-        $dup->execute([$old['email']]);
-        if ($dup->fetch()) {
-            $errors['email'] = 'An account with this email already exists.';
-        } else {
-            $ins = $pdo->prepare(
-                'INSERT INTO users (full_name, email, password_hash, role, phone, district) VALUES (?, ?, ?, ?, ?, ?)'
-            );
-            $ins->execute([
-                $old['full_name'],
-                $old['email'],
-                password_hash($password, PASSWORD_DEFAULT),
-                'user',
-                $old['phone'] !== '' ? $old['phone'] : null,
-                $old['district'],
-            ]);
-            login_user([
-                'id'        => (int)$pdo->lastInsertId(),
-                'full_name' => $old['full_name'],
-                'email'     => $old['email'],
-                'role'      => 'user',
-                'district'  => $old['district'],
-            ]);
-            set_flash('success', 'Account created! You can now submit verified flood reports or request aid.');
-            header('Location: index.php');
-            exit;
+        try {
+            $pdo = get_db();
+            $dup = $pdo->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
+            $dup->execute([$old['email']]);
+            if ($dup->fetch()) {
+                $errors['email'] = 'An account with this email already exists.';
+            } else {
+                $ins = $pdo->prepare(
+                    'INSERT INTO users (full_name, email, password_hash, role, phone, district) VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $ins->execute([
+                    $old['full_name'],
+                    $old['email'],
+                    password_hash($password, PASSWORD_DEFAULT),
+                    'user',
+                    $old['phone'] !== '' ? $old['phone'] : null,
+                    $old['district'],
+                ]);
+                login_user([
+                    'id'        => (int)$pdo->lastInsertId(),
+                    'full_name' => $old['full_name'],
+                    'email'     => $old['email'],
+                    'role'      => 'user',
+                    'district'  => $old['district'],
+                ]);
+                set_flash('success', 'Account created! You can now submit flood reports or request aid.');
+                header('Location: index.php');
+                exit;
+            }
+        } catch (Throwable $e) {
+            $errors['form'] = 'Registration failed due to a database error. Please try again.';
         }
     }
 }

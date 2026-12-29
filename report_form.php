@@ -10,9 +10,15 @@ $isEdit = false;
 $existing = null;
 
 if ($editId) {
-    $stmt = $pdo->prepare('SELECT * FROM flood_reports WHERE id = ? LIMIT 1');
-    $stmt->execute([$editId]);
-    $existing = $stmt->fetch();
+    try {
+        $stmt = $pdo->prepare('SELECT * FROM flood_reports WHERE id = ? LIMIT 1');
+        $stmt->execute([$editId]);
+        $existing = $stmt->fetch();
+    } catch (Throwable $e) {
+        set_flash('danger', 'Could not load that flood report. Please try again.');
+        header('Location: reports.php');
+        exit;
+    }
 
     if (!$existing) {
         set_flash('warning', 'Flood report not found.');
@@ -71,6 +77,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($old['road_status'], ROAD_STATUSES, true)) {
         $errors['road_status'] = 'Select a valid road condition.';
     }
+    if (mb_strlen($old['pps_shelter']) > 140) {
+        $errors['pps_shelter'] = 'PPS shelter name must be 140 characters or fewer.';
+    }
     if (mb_strlen($old['description']) < 12 || mb_strlen($old['description']) > 1200) {
         $errors['description'] = 'Provide a clear situation update (12–1200 characters).';
     }
@@ -78,45 +87,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['image_url'] = 'Provide a valid http(s) photo URL or choose a preset below.';
     }
 
-    // Duplicate check on create
-    if (empty($errors) && !$isEdit) {
-        $dup = $pdo->prepare('SELECT id FROM flood_reports WHERE LOWER(title) = LOWER(?) AND LOWER(district) = LOWER(?) LIMIT 1');
-        $dup->execute([$old['title'], $old['district']]);
-        if ($dup->fetch()) {
-            $errors['title'] = 'A report with this title already exists for ' . $old['district'] . '.';
+    // Duplicate check on both create and edit
+    if (empty($errors)) {
+        try {
+            if ($isEdit) {
+                $dup = $pdo->prepare('SELECT id FROM flood_reports WHERE LOWER(title) = LOWER(?) AND LOWER(district) = LOWER(?) AND id <> ? LIMIT 1');
+                $dup->execute([$old['title'], $old['district'], $editId]);
+            } else {
+                $dup = $pdo->prepare('SELECT id FROM flood_reports WHERE LOWER(title) = LOWER(?) AND LOWER(district) = LOWER(?) LIMIT 1');
+                $dup->execute([$old['title'], $old['district']]);
+            }
+            if ($dup->fetch()) {
+                $errors['title'] = 'A report with this title already exists for ' . $old['district'] . '.';
+            }
+        } catch (Throwable $e) {
+            $errors['form'] = 'Could not verify duplicate records right now. Please try again.';
         }
     }
 
     if (empty($errors)) {
-        if ($isEdit) {
-            $upd = $pdo->prepare(
-                'UPDATE flood_reports
-                 SET title = ?, district = ?, state = ?, severity = ?, water_depth_cm = ?,
-                     road_status = ?, pps_shelter = ?, description = ?, image_url = ?
-                 WHERE id = ?'
-            );
-            $upd->execute([
-                $old['title'], $old['district'], $old['state'], $old['severity'], $depth,
-                $old['road_status'], $old['pps_shelter'] !== '' ? $old['pps_shelter'] : null,
-                $old['description'], $old['image_url'], $editId
-            ]);
-            set_flash('success', 'Flood report updated.');
-            header('Location: report_detail.php?id=' . $editId);
-            exit;
-        } else {
-            $ins = $pdo->prepare(
-                'INSERT INTO flood_reports (user_id, title, district, state, severity, water_depth_cm, road_status, pps_shelter, description, image_url, verified)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $ins->execute([
-                (int)$user['id'], $old['title'], $old['district'], $old['state'], $old['severity'], $depth,
-                $old['road_status'], $old['pps_shelter'] !== '' ? $old['pps_shelter'] : null,
-                $old['description'], $old['image_url'], is_admin() ? 1 : 0
-            ]);
-            $newId = (int)$pdo->lastInsertId();
-            set_flash('success', 'Flood report published to the live feed.');
-            header('Location: report_detail.php?id=' . $newId);
-            exit;
+        try {
+            if ($isEdit) {
+                $upd = $pdo->prepare(
+                    'UPDATE flood_reports
+                     SET title = ?, district = ?, state = ?, severity = ?, water_depth_cm = ?,
+                         road_status = ?, pps_shelter = ?, description = ?, image_url = ?
+                     WHERE id = ?'
+                );
+                $upd->execute([
+                    $old['title'], $old['district'], $old['state'], $old['severity'], $depth,
+                    $old['road_status'], $old['pps_shelter'] !== '' ? $old['pps_shelter'] : null,
+                    $old['description'], $old['image_url'], $editId
+                ]);
+                set_flash('success', 'Flood report updated.');
+                header('Location: report_detail.php?id=' . $editId);
+                exit;
+            } else {
+                $ins = $pdo->prepare(
+                    'INSERT INTO flood_reports (user_id, title, district, state, severity, water_depth_cm, road_status, pps_shelter, description, image_url, verified)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $ins->execute([
+                    (int)$user['id'], $old['title'], $old['district'], $old['state'], $old['severity'], $depth,
+                    $old['road_status'], $old['pps_shelter'] !== '' ? $old['pps_shelter'] : null,
+                    $old['description'], $old['image_url'], is_admin() ? 1 : 0
+                ]);
+                $newId = (int)$pdo->lastInsertId();
+                set_flash('success', 'Flood report published to the live feed.');
+                header('Location: report_detail.php?id=' . $newId);
+                exit;
+            }
+        } catch (Throwable $e) {
+            $errors['form'] = 'Failed to save flood report. Please verify your input and try again.';
         }
     }
 }
@@ -204,8 +226,9 @@ require_once __DIR__ . '/includes/header.php';
 
                         <div class="col-12">
                             <label for="pps_shelter" class="form-label small fw-semibold">Nearest PPS Shelter <span class="text-muted fw-normal">(optional)</span></label>
-                            <input type="text" class="form-control" id="pps_shelter" name="pps_shelter"
+                            <input type="text" class="form-control <?= isset($errors['pps_shelter']) ? 'is-invalid' : '' ?>" id="pps_shelter" name="pps_shelter"
                                    maxlength="140" value="<?= e($old['pps_shelter']) ?>" placeholder="e.g. Dewan Sukpa / SK Sungai Isap">
+                            <div class="invalid-feedback"><?= e($errors['pps_shelter'] ?? 'Max 140 characters.') ?></div>
                         </div>
 
                         <div class="col-12">

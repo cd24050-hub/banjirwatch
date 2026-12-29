@@ -29,19 +29,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
-        $pdo = get_db();
-        $stmt = $pdo->prepare('SELECT id, full_name, email, password_hash, role, district FROM users WHERE email = ? LIMIT 1');
-        $stmt->execute([$email]);
-        $user = $stmt->fetch();
+        try {
+            $pdo = get_db();
+            $stmt = $pdo->prepare('SELECT id, full_name, email, password_hash, role, district FROM users WHERE email = ? LIMIT 1');
+            $stmt->execute([$email]);
+            $user = $stmt->fetch();
 
-        if ($user && password_verify($password, $user['password_hash'])) {
-            login_user($user);
-            set_flash('success', 'Welcome back, ' . $user['full_name'] . '.');
-            $dest = ($user['role'] === 'admin' && $next === 'index.php') ? 'admin.php' : $next;
-            header('Location: ' . $dest);
-            exit;
-        } else {
-            $errors['form'] = 'Invalid email or password.';
+            if ($user && password_verify($password, $user['password_hash'])) {
+                login_user($user);
+                set_flash('success', 'Welcome back, ' . $user['full_name'] . '.');
+                $dest = ($user['role'] === 'admin' && $next === 'index.php') ? 'admin.php' : $next;
+                header('Location: ' . $dest);
+                exit;
+            } else {
+                $errors['form'] = 'Invalid email or password.';
+            }
+        } catch (Throwable $e) {
+            $errors['form'] = 'Unable to sign in right now due to a database error. Please try again.';
         }
     }
 }
