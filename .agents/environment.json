@@ -1,0 +1,9 @@
+{
+  "install": "bash .agents/setup.sh",
+  "terminals": [
+    {
+      "name": "BanjirWatch Dev Server",
+      "command": "bash .agents/start-server.sh"
+    }
+  ]
+}
