@@ -10,15 +10,30 @@ require_once __DIR__ . '/flood_intel.php';
 
 function fetch_jps_river_stations(int $limit = 150): array
 {
+    $source = 'JPS / Public Infobanjir (data.gov.my)';
     $url = 'https://api.data.gov.my/flood-warning?limit=' . $limit;
     $res = http_get_raw($url, 7);
     if (!$res['ok']) {
-        return ['ok' => false, 'stations' => [], 'error' => 'JPS river API temporarily unavailable.'];
+        return [
+            'ok'       => false,
+            'source'   => $source,
+            'fallback' => 'JPS river station data could not be loaded.',
+            'fallback_error' => 'JPS river station data could not be loaded.',
+            'stations' => [],
+            'error'    => 'JPS river API temporarily unavailable.',
+        ];
     }
 
     $rows = json_decode($res['body'], true);
     if (!is_array($rows)) {
-        return ['ok' => false, 'stations' => [], 'error' => 'Invalid response from JPS river API.'];
+        return [
+            'ok'       => false,
+            'source'   => $source,
+            'fallback' => 'JPS river station data could not be loaded.',
+            'fallback_error' => 'JPS river station data could not be loaded.',
+            'stations' => [],
+            'error'    => 'Invalid response from JPS river API.',
+        ];
     }
 
     $stations = [];
@@ -78,7 +93,7 @@ function fetch_jps_river_stations(int $limit = 150): array
 
     return [
         'ok'          => true,
-        'source'      => 'JPS / Public Infobanjir (data.gov.my)',
+        'source'      => $source,
         'count'       => count($stations),
         'alert_count' => $alertCount,
         'stations'    => $stations,
