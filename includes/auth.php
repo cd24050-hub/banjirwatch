@@ -87,7 +87,7 @@ function login_user(array $userRow): void
         'id'        => (int)$userRow['id'],
         'full_name' => $userRow['full_name'],
         'email'     => $userRow['email'],
-        'role'      => $userRow['role'],
+        'role'      => $userRow['role'] ?? 'user',
         'district'  => $userRow['district'] ?? 'Kuantan',
     ];
 }
