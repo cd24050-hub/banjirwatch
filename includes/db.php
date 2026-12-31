@@ -27,7 +27,8 @@ function get_db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
         return $pdo;
-    } catch (PDOException $e) {
+        } catch (PDOException $e) {
+        error_log('[BanjirWatch DB] ' . $e->getMessage());
         http_response_code(500);
         if (str_contains($_SERVER['REQUEST_URI'] ?? '', '/api/')) {
             header('Content-Type: application/json; charset=utf-8');

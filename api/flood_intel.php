@@ -526,14 +526,32 @@ function fetch_banjir_news(string $location): array
 }
 
 function fetch_district_jps_river(string $district): array
-{
+{ $source = 'JPS / data.gov.my Flood Warning API';
     $clean = trim(explode(',', $district)[0]);
-    if ($clean === '') return ['ok' => false];
+    if ($clean === '') {
+        return [
+            'ok'     => false,
+            'source' => $source,
+            'error'  => 'District name is empty.',
+        ];
+    }
     $url = 'https://api.data.gov.my/flood-warning?contains=' . rawurlencode($clean) . '@district&limit=8';
     $res = http_get_raw($url, 4);
-    if (!$res['ok']) return ['ok' => false];
+    if (!$res['ok']) {
+        return [
+            'ok'     => false,
+            'source' => $source,
+            'error'  => 'Unable to reach the JPS Flood Warning API.',
+        ];
+    }
     $rows = json_decode($res['body'], true);
-    if (!is_array($rows) || empty($rows)) return ['ok' => false];
+   if (!is_array($rows) || empty($rows)) {
+        return [
+            'ok'     => false,
+            'source' => $source,
+            'error'  => 'No river gauge data returned for this district.',
+        ];
+    }
 
     $rank = ['DANGER' => 4, 'WARNING' => 3, 'ALERT' => 2, 'NORMAL' => 1];
     $best = null;
@@ -560,7 +578,16 @@ function fetch_district_jps_river(string $district): array
             ];
         }
     }
-    return $best ?? ['ok' => false];
+    if ($best === null) {
+        return [
+            'ok'     => false,
+            'source' => 'JPS / data.gov.my Flood Warning API',
+            'error'  => 'No active JPS river station found for this district.',
+        ];
+    }
+    $best['source'] = 'JPS / data.gov.my Flood Warning API';
+    return $best;
+    
 }
 
 function fetch_location_intel(string $locationQuery, ?float $overrideLat = null, ?float $overrideLng = null, ?string $overrideState = null): array
